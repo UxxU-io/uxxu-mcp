@@ -1,0 +1,51 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.helveticforce/uxxu",
+  "title": "Uxxu",
+  "description": "Create and update Uxxu projects and C4 diagrams through the existing backend API.",
+  "repository": {
+    "url": "https://github.com/helveticForce/cfive",
+    "source": "github"
+  },
+  "version": "0.1.2",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "uxxu-mcp",
+      "version": "0.1.2",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "UXXU_API_KEY",
+          "description": "Preferred Uxxu API key used for MCP authentication.",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "UXXU_API_URL",
+          "description": "Optional Uxxu API base URL. Defaults to https://app.uxxu.io.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "UXXU_API_TOKEN",
+          "description": "Optional JWT fallback used only when UXXU_API_KEY is not provided.",
+          "isRequired": false,
+          "isSecret": true,
+          "format": "string"
+        },
+        {
+          "name": "UXXU_USER_ID",
+          "description": "Optional explicit Uxxu user id. If omitted, the server tries to derive it from the JWT.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}

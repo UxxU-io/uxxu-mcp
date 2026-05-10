@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_PATH="${BASH_SOURCE[0]}"
+while [ -L "$SCRIPT_PATH" ]; do
+  SCRIPT_PATH="$(readlink "$SCRIPT_PATH")"
+done
+
+BIN_DIR="$(cd "$(dirname "$SCRIPT_PATH")" && pwd)"
+PACKAGE_ROOT="$(cd "$BIN_DIR/.." && pwd)"
+SERVER_NAME="${UXXU_MCP_SERVER_NAME:-uxxu}"
+OPENCLAW_BIN="${OPENCLAW_BIN:-openclaw}"
+SKILL_NAME="uxxu-mcp-diagrams"
+SKILL_SOURCE_DIR="$PACKAGE_ROOT/skills/$SKILL_NAME"
+SKILL_TARGET_ROOT="${OPENCLAW_SKILL_ROOT:-$HOME/.openclaw/skills}"
+SKILL_TARGET_DIR="$SKILL_TARGET_ROOT/$SKILL_NAME"
+LOCAL_SERVER_ENTRY="$PACKAGE_ROOT/src/index.js"
+MCP_BIN_OVERRIDE="${UXXU_MCP_BIN:-}"
+
+if ! command -v "$OPENCLAW_BIN" >/dev/null 2>&1; then
+  echo "Error: openclaw CLI is not installed or not on PATH." >&2
+  echo "Set OPENCLAW_BIN=/full/path/to/openclaw and rerun this command." >&2
+  exit 1
+fi
+
+if [[ -n "$MCP_BIN_OVERRIDE" ]]; then
+  MCP_COMMAND="$MCP_BIN_OVERRIDE"
+  MCP_ARGS_JSON="[]"
+  MCP_CWD_JSON="null"
+elif command -v uxxu-mcp >/dev/null 2>&1; then
+  MCP_COMMAND="$(command -v uxxu-mcp)"
+  MCP_ARGS_JSON="[]"
+  MCP_CWD_JSON="null"
+else
+  if [[ ! -f "$LOCAL_SERVER_ENTRY" ]]; then
+    echo "Error: MCP entrypoint not found at $LOCAL_SERVER_ENTRY" >&2
+    exit 1
+  fi
+  MCP_COMMAND="node"
+  MCP_ARGS_JSON="[\"$LOCAL_SERVER_ENTRY\"]"
+  MCP_CWD_JSON="$(node -p "JSON.stringify('$PACKAGE_ROOT')")"
+fi
+
+mkdir -p "$SKILL_TARGET_ROOT"
+
+if [[ -d "$SKILL_SOURCE_DIR" ]]; then
+  if command -v rsync >/dev/null 2>&1; then
+    mkdir -p "$SKILL_TARGET_DIR"
+    rsync -a --delete "$SKILL_SOURCE_DIR"/ "$SKILL_TARGET_DIR"/
+  else
+    rm -rf "$SKILL_TARGET_DIR"
+    mkdir -p "$SKILL_TARGET_ROOT"
+    cp -R "$SKILL_SOURCE_DIR" "$SKILL_TARGET_DIR"
+  fi
+fi
+
+CONFIG_JSON="$(MCP_COMMAND="$MCP_COMMAND" MCP_ARGS_JSON="$MCP_ARGS_JSON" MCP_CWD_JSON="$MCP_CWD_JSON" UXXU_API_URL="${UXXU_API_URL:-https://app.uxxu.io}" UXXU_API_KEY="${UXXU_API_KEY:-}" node <<'NODE'
+const command = process.env.MCP_COMMAND;
+const args = JSON.parse(process.env.MCP_ARGS_JSON || "[]");
+const cwd = JSON.parse(process.env.MCP_CWD_JSON || "null");
+const env = {
+  UXXU_API_URL: process.env.UXXU_API_URL || "https://app.uxxu.io",
+};
+
+if (process.env.UXXU_API_KEY) {
+  env.UXXU_API_KEY = process.env.UXXU_API_KEY;
+}
+
+const config = { command, env };
+if (args.length > 0) config.args = args;
+if (cwd) config.cwd = cwd;
+
+process.stdout.write(JSON.stringify(config));
+NODE
+)"
+
+"$OPENCLAW_BIN" mcp set "$SERVER_NAME" "$CONFIG_JSON"
+
+echo
+echo "Installed OpenClaw skill to: $SKILL_TARGET_DIR"
+echo "Registered OpenClaw MCP server '$SERVER_NAME'."
+echo
+echo "Next steps:"
+echo "1. Start a new OpenClaw session in the workspace where you want to use Uxxu."
+echo "2. Verify MCP with: openclaw mcp show $SERVER_NAME"
+echo "3. Ask: Use the uxxu MCP to list my projects."

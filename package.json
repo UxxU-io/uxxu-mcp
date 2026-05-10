@@ -1,0 +1,49 @@
+{
+  "name": "uxxu-mcp",
+  "version": "0.1.2",
+  "mcpName": "io.github.helveticforce/uxxu",
+  "description": "MCP server for creating and updating Uxxu projects and C4 diagrams through the existing backend API.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/helveticForce/cfive.git",
+    "directory": "mcp"
+  },
+  "homepage": "https://github.com/helveticForce/cfive/tree/main/mcp",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": {
+    "uxxu-mcp": "src/index.js",
+    "uxxu-install-openclaw": "bin/uxxu-install-openclaw"
+  },
+  "files": [
+    "REGISTRIES.md",
+    "README.md",
+    "bin",
+    "server.json",
+    "skills",
+    "src"
+  ],
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js",
+    "pack:dry-run": "npm_config_cache=${NPM_CONFIG_CACHE:-/tmp/uxxu-mcp-npm-cache} npm pack --dry-run",
+    "publish:npm": "./publish-npm.sh",
+    "registry:check": "node ./scripts/check-registry-metadata.mjs",
+    "registry:publish": "bash ./scripts/publish-registry.sh",
+    "release:check": "npm run registry:check && npm run pack:dry-run"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "uxxu",
+    "c4",
+    "software-architecture"
+  ],
+  "dependencies": {
+    "elkjs": "^0.10.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
